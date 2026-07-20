@@ -1,73 +1,153 @@
-# emoji-regex [![Build status](https://travis-ci.org/mathiasbynens/emoji-regex.svg?branch=master)](https://travis-ci.org/mathiasbynens/emoji-regex)
+# NutriSense Health API
 
-_emoji-regex_ offers a regular expression to match all emoji symbols (including textual representations of emoji) as per the Unicode Standard.
+AI-powered nutrition and health tracking backend built with **Express.js**, **MongoDB**, and **JWT authentication**.
 
-This repository contains a script that generates this regular expression based on [the data from Unicode v12](https://github.com/mathiasbynens/unicode-12.0.0). Because of this, the regular expression can easily be updated whenever new emoji are added to the Unicode standard.
+## Features
 
-## Installation
+- **User Authentication** - Register/login with bcrypt password hashing and JWT tokens
+- **Food Database** - Searchable nutritional database with 50+ Indian & international foods
+- **Meal Logging** - Track breakfast, lunch, dinner, and snacks with macro breakdown
+- **Dashboard** - Daily calorie/macro summaries with 7-day weekly chart data
+- **Water Tracking** - Daily water intake logging (glasses and milliliters)
+- **AI Chat** - Google Gemini-powered nutrition assistant with fallback responses
+- **User Profiles** - Body metrics, fitness goals, dietary preferences, and daily targets
 
-Via [npm](https://www.npmjs.com/):
+## Project Structure
+
+```
+health_repo/
+├── config/
+│   └── db.js                  # MongoDB connection setup
+├── controllers/
+│   └── authController.js      # Register, login, getMe handlers
+├── middleware/
+│   └── auth.js                # JWT authentication middleware
+├── models/
+│   ├── User.js                # User schema with password hashing
+│   ├── Profile.js             # Health/fitness profile schema
+│   ├── Food.js                # Food nutritional data schema
+│   ├── MealLog.js             # Meal entry tracking schema
+│   └── WaterLog.js            # Daily water intake schema
+├── routes/
+│   ├── auth.js                # POST /register, /login; GET /me
+│   ├── profile.js             # GET, PUT /profile
+│   ├── foods.js               # GET, POST foods; GET /:id
+│   ├── meals.js               # GET, POST, DELETE meals
+│   ├── dashboard.js           # GET aggregated daily/weekly data
+│   ├── chat.js                # POST AI chat message
+│   └── water.js               # GET, POST /add, POST /reset
+├── tests/
+│   └── setup.js               # Jest + in-memory MongoDB setup
+├── server.js                  # Express app entry point
+├── seed.js                    # Database seed script
+├── seedData.js                # 50+ food items with nutrition data
+├── start-dev.js               # Dev startup with in-memory MongoDB
+├── jest.config.js             # Jest configuration
+├── package.json
+├── .env.example               # Environment variable template
+├── .gitignore
+└── README.md
+```
+
+## Quick Start
+
+### Prerequisites
+
+- Node.js 18+
+- MongoDB (or use in-memory dev mode)
+
+### Installation
 
 ```bash
-npm install emoji-regex
+git clone https://github.com/MuvvaVenkataRajaGopal/health.git
+cd health
+npm install
 ```
 
-In [Node.js](https://nodejs.org/):
+### Environment Variables
 
-```js
-const emojiRegex = require('emoji-regex');
-// Note: because the regular expression has the global flag set, this module
-// exports a function that returns the regex rather than exporting the regular
-// expression itself, to make it impossible to (accidentally) mutate the
-// original regular expression.
+Copy `.env.example` to `.env` and configure:
 
-const text = `
-\u{231A}: ⌚ default emoji presentation character (Emoji_Presentation)
-\u{2194}\u{FE0F}: ↔️ default text presentation character rendered as emoji
-\u{1F469}: 👩 emoji modifier base (Emoji_Modifier_Base)
-\u{1F469}\u{1F3FF}: 👩🏿 emoji modifier base followed by a modifier
-`;
-
-const regex = emojiRegex();
-let match;
-while (match = regex.exec(text)) {
-  const emoji = match[0];
-  console.log(`Matched sequence ${ emoji } — code points: ${ [...emoji].length }`);
-}
+```env
+PORT=5000
+MONGODB_URI=mongodb://localhost:27017/nutrisense
+JWT_SECRET=your_secure_jwt_secret_here
+GEMINI_API_KEY=your_gemini_api_key_here    # optional
 ```
 
-Console output:
+### Running
 
-```
-Matched sequence ⌚ — code points: 1
-Matched sequence ⌚ — code points: 1
-Matched sequence ↔️ — code points: 2
-Matched sequence ↔️ — code points: 2
-Matched sequence 👩 — code points: 1
-Matched sequence 👩 — code points: 1
-Matched sequence 👩🏿 — code points: 2
-Matched sequence 👩🏿 — code points: 2
-```
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start with in-memory MongoDB (no setup needed) |
+| `npm start` | Start with external MongoDB |
+| `npm run seed` | Seed food database |
+| `npm test` | Run Jest tests |
 
-To match emoji in their textual representation as well (i.e. emoji that are not `Emoji_Presentation` symbols and that aren’t forced to render as emoji by a variation selector), `require` the other regex:
+## API Reference
 
-```js
-const emojiRegex = require('emoji-regex/text.js');
-```
+### Authentication
 
-Additionally, in environments which support ES2015 Unicode escapes, you may `require` ES2015-style versions of the regexes:
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| POST | `/api/auth/register` | `{ name, email, password }` | Register new user |
+| POST | `/api/auth/login` | `{ email, password }` | Login, returns JWT |
+| GET | `/api/auth/me` | - | Get current user (auth required) |
 
-```js
-const emojiRegex = require('emoji-regex/es2015/index.js');
-const emojiRegexText = require('emoji-regex/es2015/text.js');
-```
+### Profile
 
-## Author
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| GET | `/api/profile` | - | Get user profile |
+| PUT | `/api/profile` | `{ age, gender, height, weight, goal, ... }` | Create/update profile |
 
-| [![twitter/mathias](https://gravatar.com/avatar/24e08a9ea84deb17ae121074d0f17125?s=70)](https://twitter.com/mathias "Follow @mathias on Twitter") |
-|---|
-| [Mathias Bynens](https://mathiasbynens.be/) |
+### Foods
+
+| Method | Endpoint | Query/Body | Description |
+|--------|----------|------------|-------------|
+| GET | `/api/foods` | `?search=&category=&page=&limit=` | Search foods |
+| POST | `/api/foods` | `{ name, category, calories, ... }` | Add food |
+| GET | `/api/foods/:id` | - | Get food by ID |
+
+### Meals
+
+| Method | Endpoint | Body/Query | Description |
+|--------|----------|------------|-------------|
+| GET | `/api/meals` | `?date=YYYY-MM-DD` | Get meal logs |
+| POST | `/api/meals` | `{ foodId, mealType, calories, ... }` | Log a meal |
+| DELETE | `/api/meals/:id` | - | Delete meal entry |
+
+### Dashboard
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/dashboard` | Today's totals, weekly breakdown, profile |
+
+### Chat
+
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| POST | `/api/chat` | `{ message }` | AI nutrition advice |
+
+### Water
+
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| GET | `/api/water` | - | Get today's water log |
+| POST | `/api/water/add` | `{ glasses }` | Add water intake |
+| POST | `/api/water/reset` | - | Reset today's count |
+
+### Health Check
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/health` | Server health status |
+
+## Food Categories
+
+The seed database includes foods in these categories:
+`fruits`, `protein`, `grains`, `dairy`, `vegetables`, `fats`, `nuts`, `sweeteners`, `legumes`, `prepared`
 
 ## License
 
-_emoji-regex_ is available under the [MIT](https://mths.be/mit) license.
+MIT

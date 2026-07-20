@@ -1,9 +1,26 @@
+/**
+ * @fileoverview Development startup script.
+ * Launches an in-memory MongoDB instance, seeds food data,
+ * and starts the Express server. No external MongoDB needed.
+ *
+ * Run with: npm run dev
+ *
+ * Dependencies: mongodb-memory-server
+ */
+
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 
 dotenv.config();
 
+/**
+ * Starts the development environment:
+ * 1. Creates in-memory MongoDB on port 27017
+ * 2. Connects Mongoose to it
+ * 3. Seeds food database
+ * 4. Starts Express server on configured PORT
+ */
 async function start() {
   console.log('Starting in-memory MongoDB...');
   const mongod = await MongoMemoryServer.create({
